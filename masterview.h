@@ -46,9 +46,17 @@ private slots:
 
     void on_stackedWidget_currentChanged(int arg1);
 
+    void on_btLogout_clicked();
+
 private:
 
     void pushWidgetToStackView(QWidget *widget);
+
+    // 清空登录页之上的所有页面（注销时用）
+    void clearPagesAboveLogin();
+
+    // 页面被删除后，把指向它的成员指针置空，避免野指针
+    void forgetPage(QWidget *page);
 
     Ui::MasterView *ui;
 
