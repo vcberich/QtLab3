@@ -42,6 +42,7 @@ signals:
 
 private:
     void setupModel();                    // 建立模型并绑定到 tableView
+    void updateCountLabel();              // 底部“共 N 条记录 / 暂无记录”
 
     Ui::PatientView *ui;
     QSqlTableModel *model;

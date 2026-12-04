@@ -17,8 +17,19 @@ public:
     bool openDatabase();
     void closeDatabase();
 
-    // 校验用户名和密码；成功时可以通过 fullName 取回用户全名
-    bool checkUser(const QString &userName, const QString &password, QString *fullName = nullptr);
+    // 校验用户名和密码；成功时可以通过 fullName 取回用户全名、userId 取回用户 ID
+    bool checkUser(const QString &userName, const QString &password,
+                   QString *fullName = nullptr, QString *userId = nullptr);
+
+    // 当前登录用户（登录成功后写入，注销时清空）
+    void setCurrentUser(const QString &userId, const QString &fullName);
+    void clearCurrentUser();
+    QString currentUserId() const { return m_currentUserId; }
+    QString currentUserName() const { return m_currentUserName; }
+    bool isLoggedIn() const { return !m_currentUserId.isEmpty(); }
+
+    // 往 History 表写一条操作记录
+    bool logEvent(const QString &event);
 
     QString lastError() const { return m_lastError; }
     QString databasePath() const { return m_dbPath; }
@@ -39,6 +50,8 @@ private:
     QSqlDatabase m_db;
     QString m_dbPath;
     QString m_lastError;
+    QString m_currentUserId;
+    QString m_currentUserName;
 };
 
 #endif // IDATABASE_H

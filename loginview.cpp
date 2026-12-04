@@ -36,8 +36,12 @@ void LoginView::on_btSignin_clicked()
 
     IDatabase *db = IDatabase::instance();
     QString fullName;
+    QString userId;
 
-    if (db->checkUser(userName, password, &fullName)) {
+    if (db->checkUser(userName, password, &fullName, &userId)) {
+        // 记住当前登录人，后面的操作日志要用
+        db->setCurrentUser(userId, fullName);
+        db->logEvent(QStringLiteral("登录系统"));
         emit loginSuccess();     // 交给 MasterView 切到欢迎页
         return;
     }

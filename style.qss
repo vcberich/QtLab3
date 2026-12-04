@@ -26,6 +26,32 @@ QWidget#LoginView QLabel#label {
     padding-bottom: 6px;
 }
 
+/* 顶栏右侧的开发者学号与姓名 */
+QLabel#labelAuthor {
+    color: #6b7885;
+    font-size: 9pt;
+    padding-right: 6px;
+}
+
+/* 列表底部的“共 N 条记录 / 暂无数据” */
+QLabel#labelCount {
+    color: #7a8794;
+    font-size: 9pt;
+}
+
+/* 页面内的小标题 */
+QLabel#labelTitle {
+    font-size: 11pt;
+    font-weight: bold;
+    color: #33475b;
+}
+
+/* 欢迎页提示语 */
+QLabel#labelWelcome {
+    font-size: 12pt;
+    color: #4a5a6a;
+}
+
 /* ================= 按钮 ================= */
 QPushButton {
     background: #ffffff;

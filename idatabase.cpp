@@ -1,10 +1,12 @@
 #include "idatabase.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QUuid>
 #include <QDebug>
 
 namespace {
@@ -95,7 +97,8 @@ void IDatabase::closeDatabase()
         m_db.close();
 }
 
-bool IDatabase::checkUser(const QString &userName, const QString &password, QString *fullName)
+bool IDatabase::checkUser(const QString &userName, const QString &password,
+                          QString *fullName, QString *userId)
 {
     m_lastError.clear();
 
@@ -106,7 +109,7 @@ bool IDatabase::checkUser(const QString &userName, const QString &password, QStr
 
     // 用占位符绑定参数，避免拼接 SQL 带来的注入问题
     QSqlQuery query(m_db);
-    query.prepare(QStringLiteral("SELECT FULLNAME FROM User "
+    query.prepare(QStringLiteral("SELECT ID, FULLNAME FROM User "
                                  "WHERE USERNAME = :u AND PASSWORD = :p"));
     query.bindValue(QStringLiteral(":u"), userName);
     query.bindValue(QStringLiteral(":p"), password);
@@ -117,10 +120,48 @@ bool IDatabase::checkUser(const QString &userName, const QString &password, QStr
     }
 
     if (query.next()) {
+        if (userId)
+            *userId = query.value(0).toString();
         if (fullName)
-            *fullName = query.value(0).toString();
+            *fullName = query.value(1).toString();
         return true;
     }
 
     return false;    // 查询成功但没有匹配记录 → 用户名或密码错
+}
+
+void IDatabase::setCurrentUser(const QString &userId, const QString &fullName)
+{
+    m_currentUserId = userId;
+    m_currentUserName = fullName;
+}
+
+void IDatabase::clearCurrentUser()
+{
+    m_currentUserId.clear();
+    m_currentUserName.clear();
+}
+
+bool IDatabase::logEvent(const QString &event)
+{
+    if (!m_db.isOpen())
+        return false;
+
+    // History 表：ID(主键) / USER_ID / EVENT / TIMESTAMP
+    QSqlQuery query(m_db);
+    query.prepare(QStringLiteral(
+        "INSERT INTO History (ID, USER_ID, EVENT, TIMESTAMP) "
+        "VALUES (:id, :user, :event, :time)"));
+    query.bindValue(QStringLiteral(":id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+    query.bindValue(QStringLiteral(":user"), m_currentUserId);
+    query.bindValue(QStringLiteral(":event"), event);
+    query.bindValue(QStringLiteral(":time"),
+                    QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
+
+    if (!query.exec()) {
+        // 日志写失败不应该影响主流程，只记录下来
+        qDebug() << "写操作日志失败:" << query.lastError().text();
+        return false;
+    }
+    return true;
 }

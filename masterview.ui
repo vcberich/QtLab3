@@ -57,6 +57,16 @@
       </spacer>
      </item>
      <item>
+      <widget class="QLabel" name="labelAuthor">
+       <property name="text">
+        <string>2024414290129　谭志桉</string>
+       </property>
+       <property name="toolTip">
+        <string>开发者学号与姓名</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QPushButton" name="btLogout">
        <property name="text">
         <string>注销</string>

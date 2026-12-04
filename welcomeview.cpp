@@ -27,3 +27,8 @@ void welcomeView::on_pushButton_3_clicked()
 {
     emit goPatientView();
 }
+
+void welcomeView::on_pushButton_4_clicked()
+{
+    emit goHistoryView();
+}

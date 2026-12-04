@@ -3,6 +3,8 @@
 
 #include <QWidget>
 
+class QSqlQueryModel;
+
 namespace Ui {
 class DepartmentView;
 }
@@ -16,7 +18,10 @@ public:
     ~DepartmentView();
 
 private:
+    void setupView();
+
     Ui::DepartmentView *ui;
+    QSqlQueryModel *model;
 };
 
 #endif // DEPARTMENTVIEW_H

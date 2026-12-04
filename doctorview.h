@@ -3,6 +3,8 @@
 
 #include <QWidget>
 
+class QSqlQueryModel;
+
 namespace Ui {
 class DoctorView;
 }
@@ -16,7 +18,10 @@ public:
     ~DoctorView();
 
 private:
+    void setupView();
+
     Ui::DoctorView *ui;
+    QSqlQueryModel *model;
 };
 
 #endif // DOCTORVIEW_H

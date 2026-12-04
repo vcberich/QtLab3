@@ -1,6 +1,7 @@
 #include "patientview.h"
 #include "ui_patientview.h"
 #include "idatabase.h"
+#include "patientservice.h"
 #include "sexdelegate.h"
 
 #include <QMessageBox>
@@ -9,9 +10,6 @@
 #include <QSqlTableModel>
 #include <QHeaderView>
 #include <QItemSelectionModel>
-
-#include <algorithm>
-#include <functional>
 
 PatientView::PatientView(QWidget *parent)
     : QWidget(parent)
@@ -30,7 +28,7 @@ PatientView::~PatientView()
 
 void PatientView::setupModel()
 {
-    // 直接用数据库默认连接建模型：一个模型对应 Patient 整张表
+    // 读数据用 View/Model：一个模型对应 Patient 整张表
     model = new QSqlTableModel(this, IDatabase::instance()->database());
     model->setTable(QStringLiteral("Patient"));
     model->setEditStrategy(QSqlTableModel::OnManualSubmit);
@@ -160,40 +158,37 @@ void PatientView::on_btDelete_clicked()
         return;
     }
 
-    // 把选中的姓名拼出来，让确认框能说清删的是谁
+    // 把要删的 ID 和姓名都取出来：姓名用于提示，ID 交给数据层删除
+    QStringList ids;
     QStringList names;
-    for (const QModelIndex &index : selected)
-        names << model->record(index.row()).value(QStringLiteral("NAME")).toString();
+    for (const QModelIndex &index : selected) {
+        const QSqlRecord rec = model->record(index.row());
+        ids << rec.value(QStringLiteral("ID")).toString();
+        names << rec.value(QStringLiteral("NAME")).toString();
+    }
 
     const auto answer = QMessageBox::question(
         this, QStringLiteral("删除确认"),
         QStringLiteral("确定要删除选中的 %1 位患者吗？\n\n%2\n\n删除后不可恢复。")
-            .arg(selected.size())
+            .arg(ids.size())
             .arg(names.join(QStringLiteral("、"))),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
 
     if (answer != QMessageBox::Yes)
         return;
 
-    // 从后往前删，避免删掉一行后后面的行号错位
-    QList<int> rows;
-    for (const QModelIndex &index : selected)
-        rows << index.row();
-    std::sort(rows.begin(), rows.end(), std::greater<int>());
-
-    for (int row : rows)
-        model->removeRow(row);
-
-    if (!model->submitAll()) {
-        QMessageBox::critical(this, QStringLiteral("删除失败"), model->lastError().text());
-        model->revertAll();        // 模型里的改动撤回，保持和数据库一致
-        refresh();
+    QString error;
+    if (!PatientService::remove(ids, &error)) {
+        QMessageBox::critical(this, QStringLiteral("删除失败"), error);
+        refresh();                       // 失败也刷新，保证界面和库里一致
         return;
     }
 
+    IDatabase::instance()->logEvent(QStringLiteral("删除患者：%1").arg(names.join(QStringLiteral("、"))));
+
     refresh();
     QMessageBox::information(this, QStringLiteral("删除"),
-                             QStringLiteral("已删除 %1 位患者").arg(rows.size()));
+                             QStringLiteral("已删除 %1 位患者").arg(ids.size()));
 }
 
 void PatientView::updateButtonState()
@@ -203,4 +198,21 @@ void PatientView::updateButtonState()
 
     ui->btDelete->setEnabled(hasSelection);
     ui->btEdit->setEnabled(hasSelection);
+
+    updateCountLabel();
+}
+
+void PatientView::updateCountLabel()
+{
+    const int rows = model->rowCount();
+    const QString key = ui->textSearch->text().trimmed();
+
+    if (rows == 0) {
+        ui->labelCount->setText(key.isEmpty() ? QStringLiteral("暂无患者记录，点“添加”新增一位")
+                                              : QStringLiteral("没有符合条件的记录"));
+    } else if (key.isEmpty()) {
+        ui->labelCount->setText(QStringLiteral("共 %1 条记录").arg(rows));
+    } else {
+        ui->labelCount->setText(QStringLiteral("找到 %1 条记录").arg(rows));
+    }
 }

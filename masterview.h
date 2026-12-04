@@ -9,6 +9,7 @@
 #include "patientaddview.h"
 #include "patientview.h"
 #include "welcomeview.h"
+#include "historyview.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -31,6 +32,7 @@ public slots:
     void goDepartmentView();
     void goPatientEditView(const QString &patientId);   // 空字符串表示新增患者
     void goPatientView();
+    void goHistoryView();
     void goPerviousView();
 
 private slots:
@@ -59,6 +61,7 @@ private:
     DepartmentView *departmentView = nullptr;
     patientAddView *patientEditVew = nullptr;
     PatientView *patientView = nullptr;
+    HistoryView *historyView = nullptr;
 };
 
 #endif // MASTERVIEW_H

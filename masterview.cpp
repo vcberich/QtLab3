@@ -1,5 +1,6 @@
 #include "masterview.h"
 #include "./ui_masterview.h"
+#include "idatabase.h"
 
 #include <QTimer>
 
@@ -31,10 +32,11 @@ void MasterView::goWelcomeView()
     welcomView = new welcomeView(this);
     pushWidgetToStackView(welcomView);
 
-    // 欢迎页上的三个按钮分别进入科室管理、医生管理、患者管理
+    // 欢迎页上的四个按钮分别进入科室、医生、患者管理和操作日志
     connect(welcomView,SIGNAL(goDepartmentView()),this,SLOT(goDepartmentView()));
     connect(welcomView,SIGNAL(goDoctorView()),this,SLOT(goDoctorView()));
     connect(welcomView,SIGNAL(goPatientView()),this,SLOT(goPatientView()));
+    connect(welcomView,SIGNAL(goHistoryView()),this,SLOT(goHistoryView()));
 }
 
 void MasterView::goDoctorView()
@@ -56,6 +58,12 @@ void MasterView::goPatientView()
 
     // 患者管理页里点“添加/修改”时，切换到患者信息编辑页
     connect(patientView,SIGNAL(goPatientEditView(QString)),this,SLOT(goPatientEditView(QString)));
+}
+
+void MasterView::goHistoryView()
+{
+    historyView = new HistoryView(this);
+    pushWidgetToStackView(historyView);
 }
 
 void MasterView::goPatientEditView(const QString &patientId)
@@ -127,6 +135,7 @@ void MasterView::forgetPage(QWidget *page)
     if (page == departmentView)  departmentView = nullptr;
     if (page == patientEditVew)  patientEditVew = nullptr;
     if (page == patientView)     patientView = nullptr;
+    if (page == historyView)     historyView = nullptr;
 }
 
 void MasterView::on_btBack_clicked()
@@ -151,6 +160,10 @@ void MasterView::on_stackedWidget_currentChanged(int arg1)
 
 void MasterView::on_btLogout_clicked()
 {
+    // 记一条退出日志，再清掉当前登录人
+    IDatabase::instance()->logEvent(QStringLiteral("退出系统"));
+    IDatabase::instance()->clearCurrentUser();
+
     // 注销：把欢迎页及其后面的页面全部清掉，回到登录页
     clearPagesAboveLogin();
 
