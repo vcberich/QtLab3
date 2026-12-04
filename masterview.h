@@ -35,7 +35,7 @@ public slots:
     void goWelcomeView();
     void goDoctorView();
     void goDepartmentView();
-    void goPatientEditView();
+    void goPatientEditView(const QString &patientId);   // 空字符串表示新增患者
     void goPatientView();
     void goPerviousView();
 
@@ -47,6 +47,8 @@ private slots:
     void on_stackedWidget_currentChanged(int arg1);
 
     void on_btLogout_clicked();
+
+    void onPatientSaved();       // 编辑页保存成功：回到列表并刷新
 
 private:
 

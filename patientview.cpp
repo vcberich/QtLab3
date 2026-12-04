@@ -103,6 +103,25 @@ void PatientView::on_textSearch_returnPressed()
     on_btSearch_clicked();
 }
 
+void PatientView::on_btAdd_clicked()
+{
+    emit goPatientEditView(QString());      // 空 ID → 编辑页按“新增”处理
+}
+
+void PatientView::on_btEdit_clicked()
+{
+    const QModelIndexList selected = ui->tableView->selectionModel()->selectedRows();
+    if (selected.isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("修改"),
+                                 QStringLiteral("请先在表格里选中要修改的患者"));
+        return;
+    }
+
+    const QString id = model->record(selected.first().row())
+                           .value(QStringLiteral("ID")).toString();
+    emit goPatientEditView(id);
+}
+
 void PatientView::on_btDelete_clicked()
 {
     const QModelIndexList selected = ui->tableView->selectionModel()->selectedRows();

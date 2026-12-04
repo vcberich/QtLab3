@@ -1,5 +1,6 @@
 #include "masterview.h"
 #include "./ui_masterview.h"
+#include <QTimer>
 
 MasterView::MasterView(QWidget *parent)
     : QWidget(parent)
@@ -64,11 +65,26 @@ void MasterView::goDepartmentView()
     pushWidgetToStackView((departmentView));
 }
 
-void MasterView::goPatientEditView()
+void MasterView::goPatientEditView(const QString &patientId)
 {
-    qDebug()<<"goPatientEditView()";
+    qDebug()<<"goPatientEditView()"<<patientId;
+
     patientEditVew = new patientAddView(this);
-    pushWidgetToStackView((patientEditVew));
+    patientEditVew->setPatientId(patientId);   // 先定好标题与 uid，再入栈显示
+    pushWidgetToStackView(patientEditVew);
+
+    connect(patientEditVew,SIGNAL(saved()),this,SLOT(onPatientSaved()));
+    connect(patientEditVew,SIGNAL(cancelled()),this,SLOT(goPerviousView()));
+}
+
+void MasterView::onPatientSaved()
+{
+    // 这个槽是由 patientEditVew 发出的，不能在里面直接把它删掉，延后到事件循环里执行
+    QTimer::singleShot(0, this, [this]() {
+        goPerviousView();              // 回到患者列表
+        if (patientView)
+            patientView->refresh();    // 让列表显示最新数据
+    });
 }
 
 void MasterView::goPatientView()
@@ -77,8 +93,8 @@ void MasterView::goPatientView()
     patientView = new PatientView(this);
     pushWidgetToStackView(patientView);
 
-    // 患者管理页里点“查询/编辑”时，切换到患者信息编辑页
-    connect(patientView,SIGNAL(goPatientEditView()),this,SLOT(goPatientEditView()));
+    // 患者管理页里点“添加/修改”时，切换到患者信息编辑页
+    connect(patientView,SIGNAL(goPatientEditView(QString)),this,SLOT(goPatientEditView(QString)));
 }
 
 void MasterView::goPerviousView()
