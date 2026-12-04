@@ -16,6 +16,13 @@ LoginView::~LoginView()
     delete ui;
 }
 
+void LoginView::resetInputs()
+{
+    ui->inputUserName->clear();
+    ui->inputPassword->clear();
+    ui->inputUserName->setFocus();
+}
+
 void LoginView::on_btSignin_clicked()
 {
     const QString userName = ui->inputUserName->text().trimmed();

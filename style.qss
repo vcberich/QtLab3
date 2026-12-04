@@ -1,0 +1,137 @@
+/* ================= 全局 ================= */
+QWidget {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 10pt;
+    color: #2c3e50;
+}
+
+QWidget#MasterView, QWidget#LoginView, QWidget#welcomeView, QWidget#PatientView,
+QWidget#patientAddView, QWidget#DepartmentView, QWidget#DoctorView {
+    background: #f4f6f9;
+}
+
+/* ================= 顶部标题 ================= */
+QLabel#labelTitile {
+    font-size: 14pt;
+    font-weight: bold;
+    color: #1f2d3d;
+    padding: 4px 8px;
+}
+
+/* 登录页大标题 */
+QWidget#LoginView QLabel#label {
+    font-size: 14pt;
+    font-weight: bold;
+    color: #1f2d3d;
+    padding-bottom: 6px;
+}
+
+/* ================= 按钮 ================= */
+QPushButton {
+    background: #ffffff;
+    border: 1px solid #d3d9e0;
+    border-radius: 6px;
+    padding: 6px 18px;
+    min-height: 22px;
+    color: #33475b;
+}
+QPushButton:hover {
+    background: #eef4ff;
+    border-color: #3d7eff;
+}
+QPushButton:pressed {
+    background: #dfeaff;
+}
+QPushButton:disabled {
+    background: #f2f4f7;
+    color: #b0b8c4;
+    border-color: #e4e8ee;
+}
+
+/* 主操作按钮（登录） */
+QPushButton#btSignin {
+    background: #2f6fed;
+    border: 1px solid #2f6fed;
+    color: #ffffff;
+    font-weight: bold;
+    min-width: 88px;
+}
+QPushButton#btSignin:hover {
+    background: #4a83f5;
+    border-color: #4a83f5;
+}
+QPushButton#btSignin:pressed {
+    background: #1f57c9;
+    border-color: #1f57c9;
+}
+
+/* 次要按钮统一宽度 */
+QPushButton#btBack, QPushButton#btLogout, QPushButton#btSignout {
+    min-width: 68px;
+}
+
+/* ================= 输入类控件 ================= */
+QLineEdit, QComboBox, QSpinBox, QDateEdit {
+    background: #ffffff;
+    border: 1px solid #d3d9e0;
+    border-radius: 6px;
+    padding: 5px 9px;
+    min-height: 22px;
+    selection-background-color: #cfe0ff;
+    selection-color: #1f2d3d;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus {
+    border-color: #3d7eff;
+}
+/* 只读的输入框（例如自动生成的 uid） */
+QLineEdit:read-only {
+    background: #f5f7fa;
+    color: #6b7885;
+}
+QSpinBox::up-button, QSpinBox::down-button {
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+
+/* ================= 表格 ================= */
+QTableView {
+    background: #ffffff;
+    alternate-background-color: #fafbfd;
+    border: 1px solid #e2e7ee;
+    border-radius: 8px;
+    gridline-color: #eef1f5;
+    selection-background-color: #dbe8ff;
+    selection-color: #1f2d3d;
+}
+QTableView::item {
+    padding: 5px 6px;
+}
+QHeaderView::section {
+    background: #eef2f7;
+    color: #4a5a6a;
+    border: none;
+    border-right: 1px solid #e2e7ee;
+    border-bottom: 1px solid #dbe1e9;
+    padding: 7px 8px;
+    font-weight: bold;
+}
+QTableCornerButton::section {
+    background: #eef2f7;
+    border: none;
+}
+
+/* ================= 其他 ================= */
+QLabel {
+    background: transparent;
+}
+QToolTip {
+    background: #2c3e50;
+    color: #ffffff;
+    border: none;
+    padding: 4px 8px;
+}

@@ -56,7 +56,7 @@ void patientAddView::initForm()
     ui->lineEdit->setToolTip(QStringLiteral("患者编号由系统自动生成"));
 }
 
-void patientAddView::setPatientId(const QString &patientId)
+bool patientAddView::setPatientId(const QString &patientId)
 {
     if (patientId.isEmpty()) {
         // ---------- 新增 ----------
@@ -70,14 +70,16 @@ void patientAddView::setPatientId(const QString &patientId)
         ui->lineEdit_3->clear();
         ui->lineEdit_4->clear();
         ui->lineEdit_2->setFocus();
-        return;
+        return true;
     }
 
     // ---------- 修改 ----------
-    if (loadPatient(patientId)) {
-        m_patientId = patientId;
-        this->setWindowTitle(QStringLiteral("修改患者信息"));
-    }
+    if (!loadPatient(patientId))
+        return false;
+
+    m_patientId = patientId;
+    this->setWindowTitle(QStringLiteral("修改患者信息"));
+    return true;
 }
 
 bool patientAddView::loadPatient(const QString &patientId)
@@ -121,18 +123,61 @@ bool patientAddView::loadPatient(const QString &patientId)
     return true;
 }
 
-bool patientAddView::saveNewPatient()
+bool patientAddView::validateInputs(QString *error) const
 {
     const QString name   = ui->lineEdit_2->text().trimmed();
     const QString idCard = ui->lineEdit_3->text().trimmed();
     const QString phone  = ui->lineEdit_4->text().trimmed();
 
-    // 必要字段检查
+    // 必要字段不能为空
     if (name.isEmpty() || idCard.isEmpty() || phone.isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("保存"),
-                             QStringLiteral("姓名、身份证号、手机号都必须填写"));
+        *error = QStringLiteral("姓名、身份证号、手机号都必须填写");
         return false;
     }
+
+    // 身份证：18 位，前 17 位数字，最后一位可以是 X
+    if (idCard.length() != 18) {
+        *error = QStringLiteral("身份证号应为 18 位，当前 %1 位").arg(idCard.length());
+        return false;
+    }
+    for (int i = 0; i < 17; ++i) {
+        if (!idCard.at(i).isDigit()) {
+            *error = QStringLiteral("身份证号前 17 位必须是数字");
+            return false;
+        }
+    }
+    const QChar last = idCard.at(17);
+    if (!last.isDigit() && last.toUpper() != QChar('X')) {
+        *error = QStringLiteral("身份证号最后一位必须是数字或字母 X");
+        return false;
+    }
+
+    // 手机号：11 位数字
+    if (phone.length() != 11) {
+        *error = QStringLiteral("手机号应为 11 位，当前 %1 位").arg(phone.length());
+        return false;
+    }
+    for (const QChar &c : phone) {
+        if (!c.isDigit()) {
+            *error = QStringLiteral("手机号只能是数字");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool patientAddView::saveNewPatient()
+{
+    QString error;
+    if (!validateInputs(&error)) {
+        QMessageBox::warning(this, QStringLiteral("保存"), error);
+        return false;
+    }
+
+    const QString name   = ui->lineEdit_2->text().trimmed();
+    const QString idCard = ui->lineEdit_3->text().trimmed();
+    const QString phone  = ui->lineEdit_4->text().trimmed();
 
     // 身份证号不允许重复
     QSqlQuery existed(IDatabase::instance()->database());
@@ -175,15 +220,15 @@ bool patientAddView::saveNewPatient()
 
 bool patientAddView::updatePatient()
 {
+    QString error;
+    if (!validateInputs(&error)) {
+        QMessageBox::warning(this, QStringLiteral("保存"), error);
+        return false;
+    }
+
     const QString name   = ui->lineEdit_2->text().trimmed();
     const QString idCard = ui->lineEdit_3->text().trimmed();
     const QString phone  = ui->lineEdit_4->text().trimmed();
-
-    if (name.isEmpty() || idCard.isEmpty() || phone.isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("保存"),
-                             QStringLiteral("姓名、身份证号、手机号都必须填写"));
-        return false;
-    }
 
     // 身份证号不能和其他患者重复
     QSqlQuery existed(IDatabase::instance()->database());

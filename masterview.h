@@ -10,10 +10,6 @@
 #include "patientview.h"
 #include "welcomeview.h"
 
-
-
-
-
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MasterView;
@@ -28,8 +24,6 @@ public:
     explicit MasterView(QWidget *parent = nullptr);
     ~MasterView() override;
 
-
-
 public slots:
     void goLoginView();
     void goWelcomeView();
@@ -39,8 +33,6 @@ public slots:
     void goPatientView();
     void goPerviousView();
 
-
-
 private slots:
     void on_btBack_clicked();
 
@@ -48,10 +40,9 @@ private slots:
 
     void on_btLogout_clicked();
 
-    void onPatientSaved();       // 编辑页保存成功：回到列表并刷新
+    void onPatientEditFinished();       // 编辑页保存/取消后回到列表
 
 private:
-
     void pushWidgetToStackView(QWidget *widget);
 
     // 清空登录页之上的所有页面（注销时用）
@@ -62,14 +53,12 @@ private:
 
     Ui::MasterView *ui;
 
-    LoginView *loginView;
-    welcomeView *welcomView;
-    DoctorView *doctorView;
-    DepartmentView *departmentView;
-    patientAddView *patientEditVew;
-    PatientView *patientView;
-
-
-
+    LoginView *loginView = nullptr;
+    welcomeView *welcomView = nullptr;
+    DoctorView *doctorView = nullptr;
+    DepartmentView *departmentView = nullptr;
+    patientAddView *patientEditVew = nullptr;
+    PatientView *patientView = nullptr;
 };
+
 #endif // MASTERVIEW_H

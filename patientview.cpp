@@ -1,6 +1,7 @@
 #include "patientview.h"
 #include "ui_patientview.h"
 #include "idatabase.h"
+#include "sexdelegate.h"
 
 #include <QMessageBox>
 #include <QSqlError>
@@ -52,8 +53,25 @@ void PatientView::setupModel()
     ui->tableView->setSelectionBehavior(QAbstractItemView::SelectRows);    // 整行选中
     ui->tableView->setSelectionMode(QAbstractItemView::ExtendedSelection); // 支持多选后一起删除
     ui->tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);     // 列表页只读，修改走编辑页
-    ui->tableView->horizontalHeader()->setStretchLastSection(true);
+    ui->tableView->setAlternatingRowColors(true);                          // 隔行变色，表格更好读
+    ui->tableView->setSortingEnabled(true);                                // 点表头可以排序
     ui->tableView->verticalHeader()->setVisible(false);
+    ui->tableView->horizontalHeader()->setStretchLastSection(true);
+    ui->tableView->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    // 性别列用自定义代理：库里存 1/0，显示成“男/女”
+    const int sexColumn = model->record().indexOf(QStringLiteral("SEX"));
+    if (sexColumn >= 0)
+        ui->tableView->setItemDelegateForColumn(sexColumn, new SexDelegate(this));
+
+    // uid 和身份证号比较长，给宽一点
+    ui->tableView->setColumnWidth(0, 210);   // 编号
+    ui->tableView->setColumnWidth(1, 160);   // 身份证号
+    ui->tableView->setColumnWidth(2, 80);    // 姓名
+    ui->tableView->setColumnWidth(3, 56);    // 性别
+
+    ui->textSearch->setPlaceholderText(QStringLiteral("按姓名 / 身份证号 / 手机号查询，留空显示全部"));
+    ui->textSearch->setClearButtonEnabled(true);
 
     connect(ui->tableView->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &PatientView::updateButtonState);
@@ -63,6 +81,17 @@ void PatientView::setupModel()
 
 void PatientView::refresh()
 {
+    // 保持当前查询条件重新加载
+    model->select();
+    updateButtonState();
+}
+
+void PatientView::showAll()
+{
+    // 清空查询条件再加载：否则刚新增/修改的记录可能不符合当前过滤条件，
+    // 用户会以为没保存成功
+    ui->textSearch->clear();
+    model->setFilter(QString());
     model->select();
     updateButtonState();
 }

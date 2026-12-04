@@ -29,7 +29,9 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         departmentview.h departmentview.cpp departmentview.ui
         patientview.h patientview.cpp patientview.ui
         patientaddview.h patientaddview.cpp patientaddview.ui
+        sexdelegate.h sexdelegate.cpp
         idatabase.h idatabase.cpp
+        res.qrc
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET Lab3 APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR

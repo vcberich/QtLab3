@@ -1,5 +1,6 @@
 #include "masterview.h"
 #include "./ui_masterview.h"
+
 #include <QTimer>
 
 MasterView::MasterView(QWidget *parent)
@@ -9,8 +10,6 @@ MasterView::MasterView(QWidget *parent)
     ui->setupUi(this);
 
     goLoginView();
-
-
 }
 
 MasterView::~MasterView()
@@ -20,28 +19,17 @@ MasterView::~MasterView()
 
 void MasterView::goLoginView()
 {
-    qDebug()<<"goLoginView()";
     loginView = new LoginView(this);
-
-    ui->stackedWidget->addWidget(loginView);
-    int count = ui->stackedWidget->count();
-    ui->stackedWidget->setCurrentIndex(count-1);
-    ui->labelTitile->setText(loginView->windowTitle());
+    pushWidgetToStackView(loginView);
 
     // 登录成功后才进入欢迎页（LoginView 内部会去数据库校验用户名和密码）
     connect(loginView,SIGNAL(loginSuccess()),this,SLOT(goWelcomeView()));
-
 }
 
 void MasterView::goWelcomeView()
 {
-    qDebug()<<"goWelcomeView()";
     welcomView = new welcomeView(this);
-
-    ui->stackedWidget->addWidget(welcomView);
-    int count = ui->stackedWidget->count();
-    ui->stackedWidget->setCurrentIndex(count-1);
-    ui->labelTitile->setText(welcomView->windowTitle());
+    pushWidgetToStackView(welcomView);
 
     // 欢迎页上的三个按钮分别进入科室管理、医生管理、患者管理
     connect(welcomView,SIGNAL(goDepartmentView()),this,SLOT(goDepartmentView()));
@@ -49,47 +37,20 @@ void MasterView::goWelcomeView()
     connect(welcomView,SIGNAL(goPatientView()),this,SLOT(goPatientView()));
 }
 
-
 void MasterView::goDoctorView()
 {
-    qDebug()<<"goDoctorView()";
     doctorView = new DoctorView(this);
-    pushWidgetToStackView((doctorView));
-
+    pushWidgetToStackView(doctorView);
 }
 
 void MasterView::goDepartmentView()
 {
-    qDebug()<<"goDepartmentView()";
     departmentView = new DepartmentView(this);
-    pushWidgetToStackView((departmentView));
-}
-
-void MasterView::goPatientEditView(const QString &patientId)
-{
-    qDebug()<<"goPatientEditView()"<<patientId;
-
-    patientEditVew = new patientAddView(this);
-    patientEditVew->setPatientId(patientId);   // 先定好标题与 uid，再入栈显示
-    pushWidgetToStackView(patientEditVew);
-
-    connect(patientEditVew,SIGNAL(saved()),this,SLOT(onPatientSaved()));
-    connect(patientEditVew,SIGNAL(cancelled()),this,SLOT(goPerviousView()));
-}
-
-void MasterView::onPatientSaved()
-{
-    // 这个槽是由 patientEditVew 发出的，不能在里面直接把它删掉，延后到事件循环里执行
-    QTimer::singleShot(0, this, [this]() {
-        goPerviousView();              // 回到患者列表
-        if (patientView)
-            patientView->refresh();    // 让列表显示最新数据
-    });
+    pushWidgetToStackView(departmentView);
 }
 
 void MasterView::goPatientView()
 {
-    qDebug()<<"goPatientView()";
     patientView = new PatientView(this);
     pushWidgetToStackView(patientView);
 
@@ -97,20 +58,55 @@ void MasterView::goPatientView()
     connect(patientView,SIGNAL(goPatientEditView(QString)),this,SLOT(goPatientEditView(QString)));
 }
 
+void MasterView::goPatientEditView(const QString &patientId)
+{
+    patientEditVew = new patientAddView(this);
+
+    // 修改时如果这条记录读不出来（可能已被别人删掉），直接放弃打开编辑页
+    if (!patientEditVew->setPatientId(patientId)) {
+        delete patientEditVew;
+        patientEditVew = nullptr;
+        return;
+    }
+
+    pushWidgetToStackView(patientEditVew);
+
+    connect(patientEditVew,SIGNAL(saved()),this,SLOT(onPatientEditFinished()));
+    connect(patientEditVew,SIGNAL(cancelled()),this,SLOT(onPatientEditFinished()));
+}
+
+void MasterView::onPatientEditFinished()
+{
+    // 这个槽是由编辑页发来的，不能在这里同步把它删掉，延后到事件循环再执行
+    QTimer::singleShot(0, this, [this]() {
+        goPerviousView();               // 回到患者列表（会删掉编辑页）
+        if (patientView)
+            patientView->showAll();     // 清掉查询条件并刷新，保证能看到刚保存的记录
+    });
+}
+
 void MasterView::goPerviousView()
 {
-    int count = ui->stackedWidget->count();
+    const int count = ui->stackedWidget->count();
+    if (count <= 1)
+        return;                         // 已经在登录页，没有上一页
 
-    if(count>1){
-        ui->stackedWidget->setCurrentIndex(count-2);
+    ui->stackedWidget->setCurrentIndex(count - 2);
 
-        QWidget *wiget = ui->stackedWidget->widget(count-1);
-        ui->stackedWidget->removeWidget(wiget);
-        forgetPage(wiget);          // 先清成员指针，再删对象
-        delete wiget;
+    QWidget *page = ui->stackedWidget->widget(count - 1);
+    ui->stackedWidget->removeWidget(page);
+    forgetPage(page);                   // 先清成员指针，再删对象
+    delete page;
 
-        ui->labelTitile->setText(ui->stackedWidget->currentWidget()->windowTitle());
-    }
+    if (QWidget *current = ui->stackedWidget->currentWidget())
+        ui->labelTitile->setText(current->windowTitle());
+}
+
+void MasterView::pushWidgetToStackView(QWidget *widget)
+{
+    ui->stackedWidget->addWidget(widget);
+    ui->stackedWidget->setCurrentIndex(ui->stackedWidget->count() - 1);
+    ui->labelTitile->setText(widget->windowTitle());
 }
 
 void MasterView::clearPagesAboveLogin()
@@ -133,41 +129,25 @@ void MasterView::forgetPage(QWidget *page)
     if (page == patientView)     patientView = nullptr;
 }
 
-void MasterView::pushWidgetToStackView(QWidget *widget)
-{
-    ui->stackedWidget->addWidget(widget);
-    int count = ui->stackedWidget->count();
-    ui->stackedWidget->setCurrentIndex(count-1);
-    ui->labelTitile->setText(widget->windowTitle());
-}
-
 void MasterView::on_btBack_clicked()
 {
     goPerviousView();
 }
 
-
 void MasterView::on_stackedWidget_currentChanged(int arg1)
 {
     Q_UNUSED(arg1)
 
-    // 增加/删除页面时 currentChanged 也会触发，此时可能没有当前页
+    // 增加/删除页面时也会触发，此时可能没有当前页
     QWidget *current = ui->stackedWidget->currentWidget();
     if (!current)
         return;
 
-    int count = ui->stackedWidget->count();
-    ui->btBack->setEnabled(count > 1);
-
-    QString title = current->windowTitle();
-
-    if(title=="欢迎"){
-        ui->btLogout->setEnabled(true);
-        ui->btBack->setEnabled(false);
-    }else
-        ui->btLogout->setEnabled(false);
+    // 欢迎页：不显示返回、可以注销；其他页面：可以返回、不能注销
+    const bool onWelcome = (current == welcomView);
+    ui->btBack->setEnabled(!onWelcome && ui->stackedWidget->count() > 1);
+    ui->btLogout->setEnabled(onWelcome);
 }
-
 
 void MasterView::on_btLogout_clicked()
 {
@@ -176,5 +156,6 @@ void MasterView::on_btLogout_clicked()
 
     ui->stackedWidget->setCurrentWidget(loginView);
     ui->labelTitile->setText(loginView->windowTitle());
-}
 
+    loginView->resetInputs();           // 清掉上次登录留下的账号密码
+}

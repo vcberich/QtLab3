@@ -17,8 +17,11 @@ public:
     explicit PatientView(QWidget *parent = nullptr);
     ~PatientView();
 
-    // 供外部（例如新增/修改保存之后）刷新列表
+    // 保持当前查询条件重新加载（删除后刷新列表用）
     void refresh();
+
+    // 清空查询条件并重新加载（新增/修改保存后用，避免新记录被过滤掉看不见）
+    void showAll();
 
 private slots:
     void on_btSearch_clicked();
