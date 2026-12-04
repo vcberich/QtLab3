@@ -24,6 +24,9 @@ public:
     QString databasePath() const { return m_dbPath; }
     bool isOpen() const { return m_db.isOpen(); }
 
+    // 给 QSqlTableModel / QSqlQuery 用的连接
+    QSqlDatabase database() const { return m_db; }
+
 private:
     IDatabase() = default;
     ~IDatabase();
